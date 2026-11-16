@@ -2,7 +2,7 @@
 {% load static %}
 
 
-{% block title %}Luxury Villas & Townhouses in Dubai{% endblock %}
+{% block title %}Luxury Villas, Townhouses & Mansions in Dubai | KIF Realty{% endblock %}
 
 <meta name="description" content="{% block description %}
 Explore Luxury Villas & Townhouses in Dubai | Exclusive Properties in Prime Locations | Upscale Living with World-Class Amenities | Investment Opportunities Await
@@ -12,6 +12,9 @@ Explore Luxury Villas & Townhouses in Dubai | Exclusive Properties in Prime Loca
 {% block canonical %}
 <link rel="canonical" href="https://kifrealty.com/luxury-villas-townhouses">
 {% endblock %}
+
+{# Lead popup once the visitor has scrolled about 2.5 screens (no timer) #}
+{% block popup_form %}{% include 'partials/popup_form.html' with popup_delay=0 popup_screens=2.5 %}{% endblock %}
 
 
 {% block content %}
@@ -24,14 +27,17 @@ Explore Luxury Villas & Townhouses in Dubai | Exclusive Properties in Prime Loca
 <!-- Intl Tel Input CSS -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/css/intlTelInput.min.css" />
 
-<section class="villas-hero-section">
+{% comment %}
+"lv-hero" = restyled centred hero (styles right after the original hero CSS below).
+Remove the class to go back to the original centred hero.
+{% endcomment %}
+<section class="villas-hero-section lv-hero">
     <div class="villas-hero-content">
-        <h1 style="font-weight: 700;">Luxury Villas & Townhouses in <span>Dubai</span></h1>
-        <h3>Exclusive Living with Exceptional ROI</h3>
+        <h3 class="lv-hero-eyebrow">Exclusive Living with Exceptional ROI</h3>
+        <h1>Luxury Villas, Townhouses &amp; Mansions in <span>Dubai</span></h1>
         <p>
-            Dubai offers luxury villas and townhouses for sale, combining lifestyle and strong <br>long-term returns.
+            Dubai offers luxury villas, townhouses, and mansions for sale, combining lifestyle and strong long-term returns.
             Explore exclusive opportunities from Palm Jumeirah to Dubai Hills Estate.</p>
-
 
         <div class="villas-hero-buttons">
             <a href="#location" class="btn-primary_luxury">Explore Spaces</a>
@@ -304,7 +310,640 @@ Explore Luxury Villas & Townhouses in Dubai | Exclusive Properties in Prime Loca
     }
 </style>
 
+<!-- Hero, "lv-hero" style (centred): gold label with lines either side above a tighter
+     heading, evenly darkened photo, stats in a glass panel. Overrides the original hero
+     styles above; remove the lv-hero class to switch back. -->
+<style>
+    .villas-hero-section.lv-hero {
+        text-align: center;
+        min-height: 88vh;
+        display: flex;
+        align-items: center;
+        padding: 120px 6vw 90px;
+        /* Even darkening, a little lighter at the centre, so centred text stays readable */
+        background:
+            radial-gradient(ellipse 70% 60% at 50% 45%, rgba(3, 3, 3, 0.74) 0%, rgba(3, 3, 3, 0.92) 100%),
+            url("{% static 'images/kif_4_4_hero.webp' %}") center/cover no-repeat;
+    }
+    .villas-hero-section.lv-hero::before { background: none; }
+    .lv-hero .villas-hero-content { max-width: 1200px; width: 100%; margin: 0 auto; }
 
+    .lv-hero .lv-hero-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin: 0 0 22px;
+        padding: 0;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #F7B600;
+    }
+    /* Gold lines on both sides of the centred label */
+    .lv-hero .lv-hero-eyebrow::before,
+    .lv-hero .lv-hero-eyebrow::after {
+        content: '';
+        width: 42px;
+        height: 1px;
+        background: #F7B600;
+    }
+    .lv-hero h1 {
+        max-width: 860px;
+        margin: 0 auto 22px;
+        font-size: clamp(34px, 4.2vw, 58px);
+        font-weight: 700;
+        line-height: 1.12;
+        letter-spacing: -0.01em;
+    }
+    .lv-hero h1 span { color: #F7B600; }
+    .lv-hero .villas-hero-content > p {
+        max-width: 680px;
+        margin: 0 auto 34px;
+        font-size: 17px;
+        line-height: 1.75;
+        color: #c9c9c9;
+    }
+    .lv-hero .villas-hero-buttons { justify-content: center; gap: 14px; margin-bottom: 56px; }
+    .lv-hero .btn-primary_luxury,
+    .lv-hero .btn-secondary_luxury { padding: 15px 30px; letter-spacing: 0.08em; }
+    .lv-hero .btn-secondary_luxury { color: #fff; border-color: rgba(255, 255, 255, 0.55); }
+    .lv-hero .btn-secondary_luxury:hover { border-color: #eeb32b; }
+
+    /* Stats: glass panel with dividers */
+    .lv-hero .villas-hero-stats {
+        display: flex;
+        justify-content: center;
+        gap: 0;
+        margin: 0 auto;
+        padding: 18px 8px;
+        max-width: 640px;
+        width: 100%;
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+    }
+    .lv-hero .villas-hero-stats div {
+        flex: 1;
+        min-width: 0;
+        text-align: center;
+        padding: 4px 22px;
+    }
+    .lv-hero .villas-hero-stats div + div { border-left: 1px solid rgba(255, 255, 255, 0.12); }
+    .lv-hero .villas-hero-stats h2 { font-size: 30px; line-height: 1.1; margin-bottom: 6px; color: #F7B600; }
+    .lv-hero .villas-hero-stats p { font-size: 13px; line-height: 1.4; color: #bdbdbd; margin: 0; }
+
+    @media (max-width: 768px) {
+        .villas-hero-section.lv-hero {
+            min-height: 0;
+            padding: 70px 20px 60px;
+            background:
+                linear-gradient(180deg, rgba(3, 3, 3, 0.92) 0%, rgba(3, 3, 3, 0.86) 100%),
+                url("{% static 'images/kif_4_4_hero.webp' %}") center/cover no-repeat;
+        }
+        .lv-hero .lv-hero-eyebrow { font-size: 10px; letter-spacing: 0.12em; margin-bottom: 16px; gap: 8px; }
+        .lv-hero .lv-hero-eyebrow::before,
+        .lv-hero .lv-hero-eyebrow::after { width: 16px; }
+        .lv-hero .villas-hero-content > p { font-size: 15px; margin-bottom: 26px; }
+        /* Stacked full-width buttons (the original phone rules stack them in a column) */
+        .lv-hero .villas-hero-buttons { flex-direction: column; align-items: stretch; margin-bottom: 36px; }
+        .lv-hero .btn-primary_luxury,
+        .lv-hero .btn-secondary_luxury { flex: none; width: 100%; max-width: none; margin: 0; padding: 14px 18px; }
+        .lv-hero .villas-hero-buttons { width: 100%; max-width: none; }
+        .lv-hero .villas-hero-stats div { padding: 4px 12px; }
+        .lv-hero .villas-hero-stats h2 { font-size: 22px; }
+        .lv-hero .villas-hero-stats p { font-size: 11px; }
+    }
+</style>
+
+
+
+<!-- ============ Villa, townhouse & mansion content (intro, projects, why invest, goals) ============
+     Same look as the sections below (near-black, #080808 cards, #F7B600 gold). Light-mode
+     colours for these lv-* classes are in static/css/theme.css (landing pages section). -->
+<style>
+    .lv-section {
+        background: #030303;
+        color: #fff;
+        font-family: 'Montserrat', sans-serif;
+        padding: 60px 20px;
+    }
+    .lv-container { max-width: 1200px; margin: 0 auto; }
+    .lv-head { text-align: center; max-width: 900px; margin: 0 auto 40px; }
+    .lv-head h2 {
+        font-size: 36px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        line-height: 1.4;
+        margin-bottom: 15px;
+    }
+    .lv-head h2 span { color: #F7B600; }
+    .lv-head p, .lv-text p {
+        color: #a3a3a3;
+        font-size: 16px;
+        line-height: 1.8;
+        letter-spacing: 0.2px;
+    }
+    .lv-text { max-width: 950px; margin: 0 auto; text-align: center; }
+    .lv-text p + p { margin-top: 16px; }
+    .lv-text strong, .lv-head strong { color: #e8e8e8; font-weight: 600; }
+    .lv-emirates {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 18px;
+    }
+    .lv-emirates span {
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        padding: 6px 14px;
+        border-radius: 30px;
+        border: 1px solid #262626;
+        color: #cfcfcf;
+    }
+
+    /* Shared card */
+    .lv-card {
+        background: #080808;
+        border: 1px solid #171717;
+        border-radius: 10px;
+        box-shadow: 0 10px 25px -10px rgba(0, 0, 0, 0.5);
+        transition: transform .3s ease, border-color .3s ease, box-shadow .3s ease;
+    }
+    .lv-card:hover {
+        transform: translateY(-6px);
+        border-color: rgba(247, 182, 0, 0.6);
+        box-shadow: 0 10px 20px -6px rgba(247, 182, 0, 0.45);
+    }
+
+    /* Compare projects */
+    .lv-compare-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));  /* 6 shown = 2 full rows, 12 = 4 */
+        gap: 18px;
+    }
+    @media (max-width: 960px) { .lv-compare-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 600px) { .lv-compare-grid { grid-template-columns: 1fr; } }
+    .lv-compare-card { padding: 22px 20px; display: flex; flex-direction: column; gap: 8px; }
+    .lv-compare-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .lv-compare-card h3 { font-size: 18px; font-weight: 700; color: #fff; line-height: 1.3; }
+    .lv-badge {
+        flex-shrink: 0;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        padding: 4px 9px;
+        border-radius: 20px;
+        white-space: nowrap;
+    }
+    .lv-badge.green { background: rgba(34, 197, 94, 0.14); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.35); }
+    .lv-badge.blue  { background: rgba(59, 130, 246, 0.14); color: #7cb3ff; border: 1px solid rgba(124, 179, 255, 0.35); }
+    .lv-badge.pink  { background: rgba(236, 72, 153, 0.14); color: #f58cc4; border: 1px solid rgba(245, 140, 196, 0.35); }
+    .lv-badge.amber { background: rgba(247, 182, 0, 0.14); color: #F7B600; border: 1px solid rgba(247, 182, 0, 0.4); }
+    .lv-meta { font-size: 14px; color: #cfcfcf; line-height: 1.5; }
+    .lv-meta a { color: #cfcfcf; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(247, 182, 0, 0.5); }
+    .lv-meta a:hover { color: #F7B600; }
+    .lv-meta i { color: #F7B600; width: 16px; }
+    .lv-type { font-size: 12px; color: #8a8a8a; text-transform: uppercase; letter-spacing: 0.08em; }
+    .lv-price { font-size: 17px; font-weight: 700; color: #F7B600; margin-top: 4px; }
+    .lv-price small { font-size: 12px; font-weight: 500; color: #a3a3a3; }
+    .lv-price-bar { position: relative; height: 5px; border-radius: 4px; background: #1c1c1c; overflow: hidden; }
+    .lv-price-bar span {
+        position: absolute; top: 0; bottom: 0; border-radius: 4px;
+        background: linear-gradient(90deg, #cd7f32, #F7B600);
+    }
+    .lv-bar-scale { display: flex; justify-content: space-between; font-size: 10px; color: #6b6b6b; }
+
+    /* Show more / fewer */
+    .lv-collapsible.is-collapsed .lv-extra { display: none; }
+    .lv-toggle-wrap { text-align: center; margin-top: 32px; }
+    .lv-toggle {
+        background: transparent;
+        color: #F7B600;
+        border: 2px solid #F7B600;
+        border-radius: 6px;
+        padding: 12px 28px;
+        font-family: 'Montserrat', sans-serif;
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        cursor: pointer;
+        transition: background .3s, color .3s;
+    }
+    .lv-toggle:hover { background: #F7B600; color: #000; }
+
+    /* Featured projects */
+    /* Flex so an odd last row (7 or 14 cards) sits centred */
+    .lv-featured-grid {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 20px;
+    }
+    .lv-feature-card {
+        flex: 0 1 calc((100% - 40px) / 3);
+        min-width: 300px;
+        padding: 28px 26px;
+        display: flex;
+        flex-direction: column;
+    }
+    @media (max-width: 1020px) { .lv-feature-card { flex-basis: calc((100% - 20px) / 2); } }
+    .lv-feature-card .lv-num { font-size: 12px; font-weight: 700; color: #F7B600; letter-spacing: 0.12em; margin-bottom: 6px; }
+    .lv-feature-card h3 { font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 12px; line-height: 1.3; }
+    .lv-feature-card p { color: #a3a3a3; font-size: 15px; line-height: 1.75; margin-bottom: 16px; }
+    .lv-feature-card p a { color: #F7B600; text-decoration: underline; text-underline-offset: 3px; }
+    .lv-ticks { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 9px; }
+    .lv-ticks li { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; color: #d6d6d6; line-height: 1.5; }
+    .lv-ticks li::before {
+        content: '';
+        flex-shrink: 0;
+        width: 18px; height: 18px; margin-top: 1px;
+        background: no-repeat center/12px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F7B600' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E"), rgba(247, 182, 0, 0.1);
+        border: 1px solid rgba(247, 182, 0, 0.35);
+        border-radius: 5px;
+    }
+    .lv-links { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px 22px; padding-top: 16px; border-top: 1px solid #171717; }
+    .lv-links a { color: #F7B600; font-size: 13px; font-weight: 600; text-decoration: none; letter-spacing: 0.02em; }
+    .lv-links a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+    /* Why invest + goals */
+    .lv-four-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 18px;
+    }
+    .lv-why-card { padding: 28px 24px; text-align: left; }
+    .lv-why-icon {
+        width: 48px; height: 48px; border-radius: 8px;
+        display: flex; align-items: center; justify-content: center;
+        background: rgba(247, 182, 0, 0.1); border: 1px solid #33280f;
+        margin-bottom: 18px;
+    }
+    .lv-why-icon img { width: 26px; height: 26px; }
+    .lv-why-card h3, .lv-goal-card h3 { font-size: 18px; font-weight: 700; color: #F7B600; margin-bottom: 10px; line-height: 1.35; }
+    .lv-why-card p { color: #a3a3a3; font-size: 15px; line-height: 1.75; }
+    .lv-goal-card { padding: 28px 24px; }
+    .lv-goal-card h3 { padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid rgba(247, 182, 0, 0.45); }
+    .lv-goal-card ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 11px; }
+    .lv-goal-card li { position: relative; padding-left: 18px; font-size: 15px; color: #d6d6d6; }
+    .lv-goal-card li::before {
+        content: ''; position: absolute; left: 0; top: 8px;
+        width: 7px; height: 7px; border-radius: 50%; background: #F7B600;
+    }
+
+    @media (max-width: 768px) {
+        .lv-section { padding: 40px 20px; }
+        .lv-head h2 { font-size: 28px; }
+    }
+    @media (max-width: 480px) {
+        .lv-head h2 { font-size: 24px; font-weight: 600; }
+        .lv-head p, .lv-text p { font-size: 14px; }
+        .lv-feature-card { flex-basis: 100%; min-width: 0; }
+    }
+</style>
+
+<!-- Intro -->
+<section class="lv-section">
+    <div class="lv-container">
+        <div class="lv-head">
+            <h2>Explore UAE’s Most Sought-After <span>Villa, Townhouse &amp; Mansion Projects</span></h2>
+        </div>
+        <div class="lv-text">
+            <p>Discover UAE’s finest villa, townhouse, and mansion communities, developed by the region’s most trusted
+                real estate developers. Whether you’re searching for <strong>luxury villas in Dubai</strong>,
+                <strong>townhouses in Dubai</strong>, <strong>villas for sale in UAE</strong>, <strong>townhouses in
+                UAE</strong>, or <strong>off-plan villas Dubai</strong>, KIF Realty helps you find properties with
+                excellent appreciation potential, premium amenities, and flexible payment plans. From <strong>family
+                villas in Dubai</strong> to <strong>waterfront villas Dubai</strong>, we help you choose the ideal
+                property for both lifestyle and investment. Here you can see the villa, townhouse, and mansion projects
+                across all 7 emirates.</p>
+            <p>On this page you’ll find details on townhouses, villas, mansions, and plots for developing villas,
+                townhouses, and mansions. We are experts in villas, townhouses, and mansions, and you can compare
+                different active projects across all 7 emirates below.</p>
+        </div>
+    </div>
+</section>
+
+<!-- Compare active projects -->
+<section class="lv-section" id="compare-projects">
+    <div class="lv-container">
+        <div class="lv-head">
+            <h2>Compare <span>Active Villa &amp; Townhouse Projects</span></h2>
+            <div class="lv-emirates">
+                <span>Abu Dhabi</span><span>Dubai</span><span>Sharjah</span><span>Ajman</span>
+                <span>Ras Al Khaimah</span><span>Fujairah</span><span>Umm Al Quwain</span>
+            </div>
+        </div>
+
+        {# Price bar: AED 1,000-3,500 per sqft scale. left = (min-1000)/25 %, width = (max-min)/25 % #}
+        <div class="lv-collapsible" data-collapse-after="6">
+            <div class="lv-compare-grid">
+                <article class="lv-card lv-compare-card">
+                    <div class="lv-compare-top"><h3>Greenz by Danube</h3><span class="lv-badge green">AFFORDABLE-MID</span></div>
+                    <div class="lv-meta"><i class="fas fa-building"></i> <a href="/developers/danube-properties/">Danube</a></div>
+                    <div class="lv-meta"><i class="fas fa-map-marker-alt"></i> Dubai (DLRC / Academic City side)</div>
+                    <div class="lv-type">Townhouses</div>
+                    <div class="lv-price">AED 1,450 – 1,650 <small>/ sqft</small></div>
+                    <div class="lv-price-bar"><span style="left:18%;width:8%"></span></div>
+                </article>
+                <article class="lv-card lv-compare-card">
+                    <div class="lv-compare-top"><h3>Tilal</h3><span class="lv-badge green">BUDGET-MID</span></div>
+                    <div class="lv-meta"><i class="fas fa-building"></i> <a href="/developers/binghatti/">Binghatti</a></div>
+                    <div class="lv-meta"><i class="fas fa-map-marker-alt"></i> Sharjah / Dubai Border</div>
+                    <div class="lv-type">Villas / Townhouses</div>
+                    <div class="lv-price">AED 1,100 – 1,400 <small>/ sqft</small></div>
+                    <div class="lv-price-bar"><span style="left:4%;width:12%"></span></div>
+                </article>
+                <article class="lv-card lv-compare-card">
+                    <div class="lv-compare-top"><h3>Hayat 6</h3><span class="lv-badge blue">MID</span></div>
+                    <div class="lv-meta"><i class="fas fa-building"></i> <a href="/developers/dubai-south/">Dubai South</a></div>
+                    <div class="lv-meta"><i class="fas fa-map-marker-alt"></i> Dubai South</div>
+                    <div class="lv-type">Townhouses</div>
+                    <div class="lv-price">AED 1,200 – 1,400 <small>/ sqft</small></div>
+                    <div class="lv-price-bar"><span style="left:8%;width:8%"></span></div>
+                </article>
+                <article class="lv-card lv-compare-card">
+                    <div class="lv-compare-top"><h3>Sanctuary by Sobha</h3><span class="lv-badge amber">ULTRA-LUXURY</span></div>
+                    <div class="lv-meta"><i class="fas fa-building"></i> <a href="/developers/sobha/">Sobha</a></div>
+                    <div class="lv-meta"><i class="fas fa-map-marker-alt"></i> MBR City</div>
+                    <div class="lv-type">Luxury Villas</div>
+                    <div class="lv-price">AED 2,500 – 3,500 <small>/ sqft</small></div>
+                    <div class="lv-price-bar"><span style="left:60%;width:40%"></span></div>
+                </article>
+                <article class="lv-card lv-compare-card">
+                    <div class="lv-compare-top"><h3>The Heights / Oasis</h3><span class="lv-badge pink">PREMIUM</span></div>
+                    <div class="lv-meta"><i class="fas fa-building"></i> <a href="/developers/emaar/">Emaar</a></div>
+                    <div class="lv-meta"><i class="fas fa-map-marker-alt"></i> Dubailand / Oasis</div>
+                    <div class="lv-type">Villas</div>
+                    <div class="lv-price">AED 1,700 – 2,200 <small>/ sqft</small></div>
+                    <div class="lv-price-bar"><span style="left:28%;width:20%"></span></div>
+                </article>
+                <article class="lv-card lv-compare-card">
+                    <div class="lv-compare-top"><h3>Verdana / Hills</h3><span class="lv-badge green">AFFORDABLE-MID</span></div>
+                    <div class="lv-meta"><i class="fas fa-building"></i> <a href="/developers/reportage/">Reportage</a></div>
+                    <div class="lv-meta"><i class="fas fa-map-marker-alt"></i> DIP / Dubailand</div>
+                    <div class="lv-type">Townhouses</div>
+                    <div class="lv-price">AED 1,000 – 1,500 <small>/ sqft</small></div>
+                    <div class="lv-price-bar"><span style="left:0;width:20%"></span></div>
+                </article>
+                <article class="lv-card lv-compare-card lv-extra">
+                    <div class="lv-compare-top"><h3>Yas Acres</h3><span class="lv-badge blue">MID-PREMIUM</span></div>
+                    <div class="lv-meta"><i class="fas fa-building"></i> <a href="/developers/aldar/">Aldar</a></div>
+                    <div class="lv-meta"><i class="fas fa-map-marker-alt"></i> Yas Island</div>
+                    <div class="lv-type">Villas</div>
+                    <div class="lv-price">AED 1,200 – 1,600 <small>/ sqft</small></div>
+                    <div class="lv-price-bar"><span style="left:8%;width:16%"></span></div>
+                </article>
+                <article class="lv-card lv-compare-card lv-extra">
+                    <div class="lv-compare-top"><h3>DAMAC Communities</h3><span class="lv-badge blue">MID-PREMIUM</span></div>
+                    <div class="lv-meta"><i class="fas fa-building"></i> <a href="/developers/damac/">DAMAC</a></div>
+                    <div class="lv-meta"><i class="fas fa-map-marker-alt"></i> Dubai</div>
+                    <div class="lv-type">Villas / Townhouses</div>
+                    <div class="lv-price">AED 1,400 – 1,900 <small>/ sqft</small></div>
+                    <div class="lv-price-bar"><span style="left:16%;width:20%"></span></div>
+                </article>
+                <article class="lv-card lv-compare-card lv-extra">
+                    <div class="lv-compare-top"><h3>Monaco</h3><span class="lv-badge pink">PREMIUM</span></div>
+                    <div class="lv-meta"><i class="fas fa-building"></i> <a href="/developers/azizi/">Azizi</a></div>
+                    <div class="lv-meta"><i class="fas fa-map-marker-alt"></i> Dubai South</div>
+                    <div class="lv-type">Villas</div>
+                    <div class="lv-price">AED 1,600 – 2,100 <small>/ sqft</small></div>
+                    <div class="lv-price-bar"><span style="left:24%;width:20%"></span></div>
+                </article>
+                <article class="lv-card lv-compare-card lv-extra">
+                    <div class="lv-compare-top"><h3>Masaar Phase 3</h3><span class="lv-badge green">BUDGET-MID</span></div>
+                    <div class="lv-meta"><i class="fas fa-building"></i> <a href="/developers/arada-properties/">Arada</a></div>
+                    <div class="lv-meta"><i class="fas fa-map-marker-alt"></i> Sharjah</div>
+                    <div class="lv-type">Villas / Townhouses</div>
+                    <div class="lv-price">AED 1,000 – 1,350 <small>/ sqft</small></div>
+                    <div class="lv-price-bar"><span style="left:0;width:14%"></span></div>
+                </article>
+                <article class="lv-card lv-compare-card lv-extra">
+                    <div class="lv-compare-top"><h3>Hayyan</h3><span class="lv-badge green">BUDGET-MID</span></div>
+                    <div class="lv-meta"><i class="fas fa-building"></i> <a href="/developers/alef-group/">Alef Group</a></div>
+                    <div class="lv-meta"><i class="fas fa-map-marker-alt"></i> Sharjah</div>
+                    <div class="lv-type">Villas</div>
+                    <div class="lv-price">AED 1,100 – 1,400 <small>/ sqft</small></div>
+                    <div class="lv-price-bar"><span style="left:4%;width:12%"></span></div>
+                </article>
+                <article class="lv-card lv-compare-card lv-extra">
+                    <div class="lv-compare-top"><h3>Al Gadheer</h3><span class="lv-badge green">BUDGET-MID</span></div>
+                    <div class="lv-meta"><i class="fas fa-building"></i> <a href="/developers/aldar/">Aldar</a></div>
+                    <div class="lv-meta"><i class="fas fa-map-marker-alt"></i> Abu Dhabi</div>
+                    <div class="lv-type">Villas &amp; Townhouses</div>
+                    <div class="lv-price">AED 1,100 – 1,400 <small>/ sqft</small></div>
+                    <div class="lv-price-bar"><span style="left:4%;width:12%"></span></div>
+                </article>
+            </div>
+            <div class="lv-toggle-wrap">
+                <button type="button" class="lv-toggle" data-more="View All 12 Projects" data-less="Show Fewer Projects" aria-expanded="true">Show Fewer Projects</button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Featured projects -->
+<section class="lv-section" id="featured-projects">
+    <div class="lv-container">
+        <div class="lv-head">
+            <h2>Featured <span>Villa &amp; Townhouse Projects</span></h2>
+            <p>Explore each community in detail to find the right fit for your lifestyle or investment goals.</p>
+        </div>
+
+        <div class="lv-collapsible" data-collapse-after="6">
+            <div class="lv-featured-grid">
+                <article class="lv-card lv-feature-card">
+                    <div class="lv-num">01</div>
+                    <h3>Greenz by Danube</h3>
+                    <p>Experience modern family living at Greenz by Danube, offering stylish villas and townhouses with smart layouts, landscaped surroundings, and investor-friendly payment plans. Located within a fast-growing Dubai community, Greenz combines affordability with long-term value, making it one of the most attractive Dubai villa projects for buyers seeking buy villa in Dubai opportunities.</p>
+                    <ul class="lv-ticks"><li>Starting From AED 3.5 Million</li><li>Flexible Payment Plans</li><li>Family-Friendly Community</li><li>Excellent Investment Opportunity</li></ul>
+                    <div class="lv-links"><a href="/developers/danube-properties/">View Developer Profile</a><a href="/developers/danube-properties/#dd-listings">View Available Properties</a></div>
+                </article>
+                <article class="lv-card lv-feature-card">
+                    <div class="lv-num">02</div>
+                    <h3>Tilal by Binghatti</h3>
+                    <p>Tilal by Binghatti presents contemporary villas designed with Binghatti’s signature architecture. Spacious interiors, premium finishes, and strategic connectivity make this an ideal choice for both homeowners and investors searching for villas for sale in Dubai with long-term appreciation.</p>
+                    <ul class="lv-ticks"><li>Luxury Villas</li><li>Premium Architecture</li><li>High Capital Appreciation</li><li>Excellent Connectivity</li></ul>
+                    <div class="lv-links"><a href="/developers/binghatti/">View Developer Profile</a><a href="/developers/binghatti/#dd-listings">View Available Properties</a></div>
+                </article>
+                <article class="lv-card lv-feature-card">
+                    <div class="lv-num">03</div>
+                    <h3>Hayat 6 – Dubai South</h3>
+                    <p>Located in one of Dubai’s fastest-growing districts, Hayat 6 offers spacious townhouses in Dubai with modern amenities and excellent connectivity to Al Maktoum International Airport and Expo City Dubai. It is an excellent option for buyers looking to buy townhouse in Dubai.</p>
+                    <ul class="lv-ticks"><li>Growing Investment Location</li><li>Spacious Family Homes</li><li>Community Parks</li><li>Future Growth Potential</li></ul>
+                    <div class="lv-links"><a href="/developers/dubai-south/">View Developer Profile</a><a href="/developers/dubai-south/#dd-listings">View Available Properties</a></div>
+                </article>
+                <article class="lv-card lv-feature-card">
+                    <div class="lv-num">04</div>
+                    <h3>Sanctuary by Sobha</h3>
+                    <p>Designed for luxury seekers, Sanctuary by Sobha offers ultra-premium waterfront villas Dubai surrounded by lush greenery and world-class amenities. Every home reflects Sobha’s renowned craftsmanship and attention to detail, making it one of the best villa communities in Dubai.</p>
+                    <ul class="lv-ticks"><li>Luxury Waterfront Villas</li><li>Private Gardens</li><li>Premium Finishes</li><li>Exclusive Community</li></ul>
+                    <div class="lv-links"><a href="/developers/sobha/">View Developer Profile</a><a href="/developers/sobha/#dd-listings">View Available Properties</a></div>
+                </article>
+                <article class="lv-card lv-feature-card">
+                    <div class="lv-num">05</div>
+                    <h3>The Oasis by Emaar</h3>
+                    <p>Experience resort-inspired living at The Oasis by Emaar, featuring magnificent villas surrounded by crystal lagoons, landscaped parks, and premium leisure facilities. These premium villas UAE are designed for buyers seeking exceptional luxury and investment potential.</p>
+                    <ul class="lv-ticks"><li>Ultra Luxury Villas</li><li>Waterfront Lifestyle</li><li>High-End Community</li><li>Excellent ROI Potential</li></ul>
+                    <div class="lv-links"><a href="/developers/emaar/">View Developer Profile</a><a href="/developers/emaar/#dd-listings">View Available Properties</a></div>
+                </article>
+                <article class="lv-card lv-feature-card">
+                    <div class="lv-num">06</div>
+                    <h3>The Heights by Emaar</h3>
+                    <p>The Heights is an elegant master-planned community offering spacious villas designed for modern family living, premium amenities, and long-term investment growth. It is among the most promising new villa launches Dubai for discerning investors.</p>
+                    <ul class="lv-ticks"><li>Premium Family Villas</li><li>Excellent Community Facilities</li><li>Trusted Developer</li><li>Strong Appreciation</li></ul>
+                    <div class="lv-links"><a href="/developers/emaar/">View Developer Profile</a><a href="/developers/emaar/#dd-listings">View Available Properties</a></div>
+                </article>
+                <article class="lv-card lv-feature-card lv-extra">
+                    <div class="lv-num">07</div>
+                    <h3>Verdana by Reportage</h3>
+                    <p>Verdana offers beautifully designed townhouses with affordable luxury, making it one of Dubai’s most attractive communities for first-time buyers and investors looking for off-plan townhouses Dubai with flexible payment plans.</p>
+                    <ul class="lv-ticks"><li>Affordable Luxury</li><li>Flexible Payment Plans</li><li>Smart Investment</li><li>Excellent Rental Demand</li></ul>
+                    <div class="lv-links"><a href="/developers/reportage/">View Developer Profile</a><a href="/developers/reportage/#dd-listings">View Available Properties</a></div>
+                </article>
+                <article class="lv-card lv-feature-card lv-extra">
+                    <div class="lv-num">08</div>
+                    <h3>Hills by Reportage</h3>
+                    <p>Reportage Hills combines elegant architecture, green landscapes, and family-oriented amenities to create a peaceful residential community with strong investment potential. It is an excellent choice for those seeking luxury townhouses Dubai at competitive prices.</p>
+                    <ul class="lv-ticks"><li>Contemporary Villas</li><li>Landscaped Community</li><li>Investor-Friendly Pricing</li><li>Family Lifestyle</li></ul>
+                    <div class="lv-links"><a href="/developers/reportage/">View Developer Profile</a><a href="/developers/reportage/#dd-listings">View Available Properties</a></div>
+                </article>
+                <article class="lv-card lv-feature-card lv-extra">
+                    <div class="lv-num">09</div>
+                    <h3>Yas Acres by Aldar</h3>
+                    <p>Located in Abu Dhabi, Yas Acres delivers luxurious villas within one of the capital’s most prestigious golf and waterfront communities, offering an outstanding lifestyle for families and investors.</p>
+                    <ul class="lv-ticks"><li>Golf Community</li><li>Luxury Villas</li><li>Premium Lifestyle</li><li>Excellent Capital Growth</li></ul>
+                    <div class="lv-links"><a href="/developers/aldar/">View Developer Profile</a><a href="/developers/aldar/#dd-listings">View Available Properties</a></div>
+                </article>
+                <article class="lv-card lv-feature-card lv-extra">
+                    <div class="lv-num">10</div>
+                    <h3>DAMAC Luxury Communities</h3>
+                    <p>Discover premium villas and townhouses developed by DAMAC across Dubai, offering golf-course views, waterfront living, luxury amenities, and exceptional investment opportunities. These communities remain among the most sought-after investment villas Dubai.</p>
+                    <ul class="lv-ticks"><li>Luxury Communities</li><li>Flexible Payment Plans</li><li>High Rental Demand</li><li>Global Investment Appeal</li></ul>
+                    <div class="lv-links"><a href="/developers/damac/">View Developer Profile</a><a href="/developers/damac/#dd-listings">View Available Properties</a></div>
+                </article>
+                <article class="lv-card lv-feature-card lv-extra">
+                    <div class="lv-num">11</div>
+                    <h3>Monaco by Azizi</h3>
+                    <p>Inspired by the French Riviera, Monaco by Azizi offers elegant waterfront villas Dubai designed for luxury living with resort-style facilities and breathtaking surroundings.</p>
+                    <ul class="lv-ticks"><li>Waterfront Villas</li><li>Luxury Lifestyle</li><li>Premium Amenities</li><li>Excellent Appreciation</li></ul>
+                    <div class="lv-links"><a href="/developers/azizi/">View Developer Profile</a><a href="/developers/azizi/#dd-listings">View Available Properties</a></div>
+                </article>
+                <article class="lv-card lv-feature-card lv-extra">
+                    <div class="lv-num">12</div>
+                    <h3>Masaar Phase 3 by Arada</h3>
+                    <p>Surrounded by thousands of trees, Masaar Phase 3 is a nature-inspired community offering villas and townhouses with cycling tracks, parks, and wellness-focused living.</p>
+                    <ul class="lv-ticks"><li>Forest Community</li><li>Smart Homes</li><li>Family Environment</li><li>Strong Investment Potential</li></ul>
+                    <div class="lv-links"><a href="/developers/arada-properties/">View Developer Profile</a><a href="/developers/arada-properties/#dd-listings">View Available Properties</a></div>
+                </article>
+                <article class="lv-card lv-feature-card lv-extra">
+                    <div class="lv-num">13</div>
+                    <h3>Hayyan by Alef</h3>
+                    <p>Hayyan is Sharjah’s first truly green residential community featuring spacious villas, open landscapes, water lagoons, and family-friendly amenities, making it an excellent choice for buyers seeking peaceful suburban living.</p>
+                    <ul class="lv-ticks"><li>Green Community</li><li>Spacious Villas</li><li>Nature Living</li><li>Excellent Value</li></ul>
+                    <div class="lv-links"><a href="/developers/alef-group/">View Developer Profile</a><a href="/developers/alef-group/#dd-listings">View Available Properties</a></div>
+                </article>
+                <article class="lv-card lv-feature-card lv-extra">
+                    <div class="lv-num">14</div>
+                    <h3>Al Gadheer by Aldar</h3>
+                    <p>Al Gadheer offers well-connected villas and townhouses in Abu Dhabi, combining budget-friendly pricing with a family-oriented master plan. <a href="/developers/aldar/">Learn more about Al Gadheer.</a></p>
+                    <ul class="lv-ticks"><li>Villas &amp; Townhouses</li><li>Budget to Mid Pricing</li><li>Family-Oriented Master Plan</li><li>Abu Dhabi Connectivity</li></ul>
+                    <div class="lv-links"><a href="/developers/aldar/">View Developer Profile</a><a href="/developers/aldar/#dd-listings">View Available Properties</a></div>
+                </article>
+            </div>
+            <div class="lv-toggle-wrap">
+                <button type="button" class="lv-toggle" data-more="View All 14 Projects" data-less="Show Fewer Projects" aria-expanded="true">Show Fewer Projects</button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Why invest -->
+<section class="lv-section">
+    <div class="lv-container">
+        <div class="lv-head">
+            <h2>Why Invest in These <span>Communities</span></h2>
+            <p>Dubai continues to be one of the world’s most attractive destinations for property investment, supported by
+                tax-friendly regulations, world-class infrastructure, and strong demand from local and international buyers.
+                Whether you’re looking for <strong>ready to move villas Dubai</strong>, <strong>off-plan villas
+                Dubai</strong>, <strong>gated communities in Dubai</strong>, or premium investment opportunities, the
+                featured villa and townhouse communities have been carefully selected for their strategic locations,
+                trusted developers, lifestyle offerings, and long-term growth potential.</p>
+        </div>
+        <div class="lv-four-grid">
+            <div class="lv-card lv-why-card">
+                <div class="lv-why-icon"><img src="{% static 'images/growth.svg' %}" alt=""></div>
+                <h3>High Capital Appreciation</h3>
+                <p>Many of these developments are located in rapidly expanding areas where property values have consistently increased, making them ideal for long-term investors seeking investment villas Dubai.</p>
+            </div>
+            <div class="lv-card lv-why-card">
+                <div class="lv-why-icon"><img src="{% static 'images/rental.svg' %}" alt=""></div>
+                <h3>Attractive Rental Returns</h3>
+                <p>Luxury villas and townhouses continue to generate healthy rental yields due to strong demand from families, professionals, and expatriates seeking premium residential communities.</p>
+            </div>
+            <div class="lv-card lv-why-card">
+                <div class="lv-why-icon"><img src="{% static 'images/calendar.svg' %}" alt=""></div>
+                <h3>Flexible Payment Plans</h3>
+                <p>Leading developers such as Emaar, Sobha, Danube, Binghatti, DAMAC, Reportage, Azizi, Aldar, Arada, and Alef offer flexible payment plans that make luxury property ownership more accessible.</p>
+            </div>
+            <div class="lv-card lv-why-card">
+                <div class="lv-why-icon"><img src="{% static 'images/villa.svg' %}" alt=""></div>
+                <h3>Premium Lifestyle</h3>
+                <p>Residents enjoy landscaped parks, clubhouses, fitness centers, schools, retail destinations, waterfront attractions, and excellent connectivity across Dubai and Abu Dhabi.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Find the right property -->
+<section class="lv-section">
+    <div class="lv-container">
+        <div class="lv-head">
+            <h2>Find the Right Property for <span>Your Goals</span></h2>
+        </div>
+        <div class="lv-four-grid">
+            <div class="lv-card lv-goal-card">
+                <h3>Best for Luxury Buyers</h3>
+                <ul><li>Sanctuary by Sobha</li><li>The Oasis by Emaar</li><li>Monaco by Azizi</li><li>DAMAC Luxury Communities</li></ul>
+            </div>
+            <div class="lv-card lv-goal-card">
+                <h3>Best for Long-Term Investment</h3>
+                <ul><li>Greenz by Danube</li><li>Tilal by Binghatti</li><li>Verdana by Reportage</li><li>The Heights by Emaar</li></ul>
+            </div>
+            <div class="lv-card lv-goal-card">
+                <h3>Best for Families</h3>
+                <ul><li>Hayat 6</li><li>Hayyan</li><li>Yas Acres</li><li>Masaar Phase 3</li></ul>
+            </div>
+            <div class="lv-card lv-goal-card">
+                <h3>Best Affordable Townhouses</h3>
+                <ul><li>Verdana</li><li>Hills by Reportage</li><li>Masaar Phase 3</li><li>Hayyan</li></ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+// "View All N Projects" / "Show Fewer Projects". Everything is in the HTML (crawlers
+// see it all); the extra cards are only hidden once this script runs.
+document.querySelectorAll('.lv-collapsible').forEach(function (box) {
+    var btn = box.querySelector('.lv-toggle');
+    function set(collapsed) {
+        box.classList.toggle('is-collapsed', collapsed);
+        btn.textContent = collapsed ? btn.dataset.more : btn.dataset.less;
+        btn.setAttribute('aria-expanded', String(!collapsed));
+    }
+    set(true);
+    btn.addEventListener('click', function () {
+        var collapsing = !box.classList.contains('is-collapsed');
+        set(collapsing);
+        if (collapsing) box.closest('section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+});
+</script>
 
 <!-- ------------------------------------------------------- Villa & Townhouse Investment Graph Section --------------------------------------------------------------- -->
 
@@ -1226,9 +1865,12 @@ Explore Luxury Villas & Townhouses in Dubai | Exclusive Properties in Prime Loca
         <div class="kif-section-header">
             <h2>Why Choose <span>KIF Realty</span></h2>
             <p>
-                Exclusive access to Palm Jumeirah villas for sale, Dubai Hills Estate villas for sale, and new villas in
-                Dubai. Expertise in ROI and Dubai property investment strategies. Personalized guidance for both luxury
-                and affordable property buyers.
+                At KIF Realty, we provide expert guidance to help you identify the right villa, townhouse, or mansion
+                based on your investment goals, lifestyle preferences, and budget. Whether you’re planning to buy villa
+                in Dubai, purchase villas for sale in Dubai, invest in premium villas UAE, or explore the latest Dubai
+                villa projects, our experienced consultants offer personalized property recommendations, access to
+                exclusive developer launches, transparent advice, and complete support from property selection to
+                handover.
             </p>
         </div>
 
@@ -1372,10 +2014,12 @@ Explore Luxury Villas & Townhouses in Dubai | Exclusive Properties in Prime Loca
 <section class="cta-section">
     <div class="cta-container">
 
-        <h2>Explore Residential Opportunities in <span>Dubai</span></h2>
+        <h2>Ready to Own Your Dream <span>Villa, Townhouse, or Mansion?</span></h2>
         <p>
-            Explore villas for sale in Dubai, townhouses for sale in Dubai, and buy villa in Dubai opportunities with
-            KIF Realty today.
+            Explore Dubai’s most prestigious residential communities with KIF Realty. From luxury villas in Dubai and
+            townhouses in Dubai to off-plan townhouses, waterfront villas, gated communities, and best villa
+            communities in Dubai, our team is here to help you secure the perfect property. Book a free consultation
+            today.
         </p>
         <div class="cta-buttons_luxury">
             <a href="#location" class="btn-outline_contact_luxury">Explore Spaces</a>

@@ -501,6 +501,49 @@ html[data-theme="light"] .location-icon,
 html[data-theme="light"] .trend-icon,
 html[data-theme="light"] .office-location-icon { border-color: rgba(184, 134, 11, 0.3); }
 html[data-theme="light"] .cta-section:not(:has(.cta-overlay)) [class*="btn-outline"] { color: #8a5d0c; border-color: #b8860b; }
+/* Luxury villas page: new content sections (lv-*) */
+html[data-theme="light"] .lv-section { background: var(--obsidian-black); color: var(--lt-text); }
+html[data-theme="light"] .lv-head h2,
+html[data-theme="light"] .lv-compare-card h3,
+html[data-theme="light"] .lv-feature-card h3 { color: var(--lt-text); }
+html[data-theme="light"] .lv-head h2 span,
+html[data-theme="light"] .lv-price,
+html[data-theme="light"] .lv-feature-card .lv-num,
+html[data-theme="light"] .lv-why-card h3,
+html[data-theme="light"] .lv-goal-card h3,
+html[data-theme="light"] .lv-links a,
+html[data-theme="light"] .lv-feature-card p a,
+html[data-theme="light"] .lv-meta i { color: #a77f12; }
+html[data-theme="light"] .lv-head p,
+html[data-theme="light"] .lv-text p,
+html[data-theme="light"] .lv-feature-card p,
+html[data-theme="light"] .lv-why-card p,
+html[data-theme="light"] .lv-price small { color: var(--lt-muted); }
+html[data-theme="light"] .lv-text strong,
+html[data-theme="light"] .lv-head strong,
+html[data-theme="light"] .lv-meta,
+html[data-theme="light"] .lv-meta a,
+html[data-theme="light"] .lv-ticks li,
+html[data-theme="light"] .lv-goal-card li { color: var(--lt-text); }
+html[data-theme="light"] .lv-meta a:hover { color: #a77f12; }
+html[data-theme="light"] .lv-type { color: #7a7066; }
+html[data-theme="light"] .lv-card {
+  background: var(--lt-card);
+  border-color: var(--lt-border);
+  box-shadow: var(--lt-shadow);
+}
+html[data-theme="light"] .lv-emirates span { border-color: var(--lt-border); color: var(--lt-muted); background: var(--lt-card); }
+html[data-theme="light"] .lv-price-bar { background: #efe7da; }
+html[data-theme="light"] .lv-links { border-top-color: var(--lt-border); }
+html[data-theme="light"] .lv-why-icon { border-color: rgba(184, 134, 11, 0.3); }
+html[data-theme="light"] .lv-goal-card h3 { border-bottom-color: rgba(184, 134, 11, 0.45); }
+html[data-theme="light"] .lv-toggle { color: #8a5d0c; border-color: #b8860b; }
+html[data-theme="light"] .lv-toggle:hover { background: #b8860b; color: #fff; }
+html[data-theme="light"] .lv-badge.green { color: #15803d; }
+html[data-theme="light"] .lv-badge.blue { color: #1d4ed8; }
+html[data-theme="light"] .lv-badge.pink { color: #be185d; }
+html[data-theme="light"] .lv-badge.amber { color: #92400e; }
+
 /* Enquiry modal + phone input */
 html[data-theme="light"] .modal-content { background-color: #ffffff; color: var(--lt-text); }
 html[data-theme="light"] .modal-content p,

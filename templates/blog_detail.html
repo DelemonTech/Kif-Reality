@@ -3,7 +3,7 @@
 {% load static %}
 
 {# Lead popup: 12s on an article, or 20% scroll, whichever comes first. #}
-{% block popup_form %}{% include 'partials/popup_form.html' with popup_delay=12000 popup_scroll=20 %}{% endblock %}
+{% block popup_form %}{% include 'partials/popup_form.html' with popup_delay=0 popup_screens=2.5 %}{% endblock %}
 
 {% block title %}{% if post.seo_title %}{{ post.seo_title }}{% else %}{{ post.title|truncatechars:52 }}|KIF Realty{% endif %}{% endblock %}
 

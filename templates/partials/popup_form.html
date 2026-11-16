@@ -1,14 +1,19 @@
 {% comment %}
   Lead-capture popup. Opt-in: include it only from the pages that should show
-  it (currently the home page and the blog pages):
+  it (currently home, blog list, blog posts and the luxury villas page). The
+  site standard is scroll-only, after about 2.5 screens:
 
       {% block popup_form %}
-        {% include 'partials/popup_form.html' with popup_delay=8000 popup_scroll=50 %}
+        {% include 'partials/popup_form.html' with popup_delay=0 popup_screens=2.5 %}
       {% endblock %}
 
-  Parameters (both optional):
+  Parameters (all optional):
     popup_delay   ms to wait after the page has finished loading. Default 8000.
+                  0 disables the timer (show on scroll / exit intent only).
     popup_scroll  scroll depth % that also triggers it. Default 35. 0 disables.
+    popup_screens screens scrolled (multiples of the window height) that
+                  trigger it, e.g. 2.5. When set, used instead of popup_scroll;
+                  steadier than a % on long pages.
 
   Behaviour, following common practice for lead popups:
     * The countdown starts on window.load, so the page is fully loaded first.
@@ -257,8 +262,10 @@
 
 <script>
 (function () {
-    var DELAY_MS = {{ popup_delay|default:8000 }};
-    var SCROLL_PCT = {{ popup_scroll|default:35 }};
+    {# Not |default alone: it treats an explicit 0 ("disabled") as missing #}
+    var DELAY_MS = {% if popup_delay == 0 %}0{% else %}{{ popup_delay|default:8000 }}{% endif %};
+    var SCROLL_PCT = {% if popup_scroll == 0 %}0{% else %}{{ popup_scroll|default:35 }}{% endif %};
+    var SCROLL_SCREENS = {{ popup_screens|default:0 }};  // > 0 overrides SCROLL_PCT
     var MAX_PER_VISIT = 4;           // appearances per browser session
     var MIN_GAP_MS = 10 * 1000;      // breathing room between appearances
     // Hard ceiling on how long we wait for window.load before arming anyway.
@@ -339,6 +346,10 @@
     var timer = null;
 
     function onScroll() {
+        if (SCROLL_SCREENS > 0) {
+            if (window.scrollY >= SCROLL_SCREENS * window.innerHeight) showPopup();
+            return;
+        }
         var doc = document.documentElement;
         var scrollable = doc.scrollHeight - window.innerHeight;
         if (scrollable <= 0) return;
@@ -360,7 +371,7 @@
     // attached at window.load, so fast scrollers were missed entirely.
     function listen() {
         if (isDone()) return;
-        if (SCROLL_PCT > 0) {
+        if (SCROLL_PCT > 0 || SCROLL_SCREENS > 0) {
             window.addEventListener('scroll', onScroll, { passive: true });
         }
         // Exit intent only makes sense with a mouse.
@@ -378,7 +389,7 @@
 
         // If they saw it moments ago, push the timer out rather than skipping
         // this page view entirely - that is what made a reload show nothing.
-        timer = setTimeout(showPopup, Math.max(DELAY_MS, gapRemaining()));
+        if (DELAY_MS > 0) timer = setTimeout(showPopup, Math.max(DELAY_MS, gapRemaining()));
 
         // A trigger may already have fired while we were still loading.
         if (pending) showPopup();
