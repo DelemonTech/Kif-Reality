@@ -36,7 +36,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 # ── x-opperp CRM webhook ──────────────────────────────────────────────────────
-XOPPERP_WEBHOOK_URL = "https://one.kif-x.com/api/v1/integrations/webhooks/website-lead/"
+XOPPERP_WEBHOOK_URL = "https://one.kif-ai.com/api/v1/integrations/webhooks/website-lead/"
 XOPPERP_API_TOKEN   = "347f1b49-738f-416e-8a4f-a8fd63b27d7a"
 
 def send_lead_to_xopperp(first_name, last_name, email, phone, message=""):
@@ -162,14 +162,17 @@ def blog_list(request):
 
 def blog_detail(request, slug):
     """Display individual blog post with comment functionality"""
+    # Staff can open drafts too, so the admin's Preview button works before publishing.
+    visible = ['published', 'draft'] if request.user.is_staff else ['published']
     post = get_object_or_404(
         BlogPost.objects.select_related('category', 'author').prefetch_related('tags'),
         slug=slug,
-        status='published'
+        status__in=visible
     )
 
-    # Increment view count
-    post.increment_views()
+    # Increment view count (drafts are only seen by staff previewing them)
+    if post.status == 'published':
+        post.increment_views()
 
     # Get approved comments
     comments = post.comments.filter(is_approved=True).order_by('-created_at')

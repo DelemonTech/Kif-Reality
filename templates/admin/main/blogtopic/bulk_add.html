@@ -1,0 +1,12 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <p>Paste one topic per line, or upload a file. To give points to cover, add them after a <b>|</b> sign:</p>
+  <p><code>Best areas to buy an apartment in Dubai | budgets, rental demand, metro access</code></p>
+  <p>For a <b>.csv</b> file, put the topic in the first column and the points to cover in the second.</p>
+  {{ form.non_field_errors }}
+  {{ form.as_p }}
+  <div class="submit-row"><input type="submit" class="default" value="Add topics"></div>
+</form>
+{% endblock %}

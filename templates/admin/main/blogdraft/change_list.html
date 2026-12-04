@@ -1,0 +1,22 @@
+{% extends "admin/change_list.html" %}
+{% block object-tools-items %}
+  <li>
+    <form method="post" action="{% url 'admin:main_blogdraft_generate' %}" class="generate-form"
+          onsubmit="var b=this.querySelector('button'); b.disabled=true; b.textContent='Starting…';">
+      {% csrf_token %}
+      <label for="generate-count">Blogs to write</label>
+      <input id="generate-count" type="number" name="count" min="1" max="{{ max_generate_count }}"
+             value="{{ default_generate_count }}">
+      <button type="submit" class="button">Generate now</button>
+    </form>
+  </li>
+  {{ block.super }}
+{% endblock %}
+{% block extrastyle %}
+  {{ block.super }}
+  <style>
+    .generate-form { display: flex; align-items: center; gap: 8px; }
+    .generate-form label { font-size: 13px; color: var(--body-quiet-color); }
+    .generate-form input[type=number] { width: 64px; padding: 6px 8px; }
+  </style>
+{% endblock %}

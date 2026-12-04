@@ -707,3 +707,106 @@ class JobApplication(models.Model):
 
     def __str__(self):
         return f"{self.name} - {self.vacancy.title}"
+
+# ───────── Daily blog drafts written by Claude (see main/blog_generator.py) ─────────
+
+class BlogDraft(BlogPost):
+    """Same table as BlogPost; gives drafts their own entry in the admin menu."""
+
+    class Meta:
+        proxy = True
+        verbose_name = 'Blog draft'
+        verbose_name_plural = 'Blog drafts'
+
+
+class BlogTopic(models.Model):
+    """One article you want written. The daily job turns these into blog drafts."""
+
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'Waiting'
+        GENERATING = 'generating', 'Being written'
+        DONE = 'done', 'Draft created'
+        FAILED = 'failed', 'Failed'
+        DUPLICATE = 'duplicate', 'Skipped (duplicate)'
+
+    topic = models.CharField(max_length=255)
+    notes = models.TextField(blank=True, help_text="Points to cover, facts and sources you want used.")
+    scheduled_for = models.DateField(
+        null=True, blank=True, help_text="Earliest date to write it. Leave blank for the next free slot.")
+    image = models.ImageField(
+        upload_to='blog_images/', null=True, blank=True,
+        help_text="Optional. If empty, a matching stock photo (or a title cover) is added automatically.")
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING, db_index=True)
+    post = models.ForeignKey(BlogPost, null=True, blank=True, on_delete=models.SET_NULL, editable=False)
+    allow_duplicate = models.BooleanField(
+        "Write even if similar", default=False,
+        help_text="Tick only if you really want another article on a subject you already have.")
+    batch_date = models.DateField("Draft for", null=True, blank=True, editable=False, db_index=True)
+    image_query = models.CharField(max_length=200, blank=True, editable=False)
+    attempts = models.PositiveSmallIntegerField(default=0, editable=False)
+    last_error = models.TextField(blank=True, editable=False)
+    generated_at = models.DateTimeField(null=True, blank=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.topic
+
+    def existing_match(self):
+        """An existing topic or blog title that this topic repeats, or None."""
+        from main.blog_duplicates import find_similar
+        topics = BlogTopic.objects.exclude(pk=self.pk).exclude(status=self.Status.DUPLICATE)
+        posts = BlogPost.objects.exclude(pk=self.post_id)
+        # When writing, only topics already written count; waiting ones are not articles yet.
+        if self.pk:
+            topics = topics.filter(status=self.Status.DONE)
+        return (find_similar(self.topic, topics.values_list('topic', flat=True))
+                or find_similar(self.topic, posts.values_list('title', flat=True)))
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.pk or self.allow_duplicate or not BlogAutomation.load().skip_duplicates:
+            return
+        match = self.existing_match()
+        if match:
+            raise ValidationError({'topic': f'This repeats "{match}". Change it, or tick "Write even if similar".'})
+
+
+class BlogAutomation(models.Model):
+    """Settings for automatic drafts. There is only ever one row."""
+
+    enabled = models.BooleanField("Create drafts automatically", default=True,
+                                  help_text="Untick to pause the daily 9:00 AM run.")
+    drafts_per_day = models.PositiveSmallIntegerField(default=3)
+    skip_duplicates = models.BooleanField(
+        "Avoid duplicates", default=True,
+        help_text="Skip topics and articles that repeat ones you already have.")
+    word_count = models.PositiveSmallIntegerField("Words per article", default=1200)
+    model_name = models.CharField("Claude model", max_length=100, default='claude-opus-5-5')
+    category = models.ForeignKey(
+        Category, null=True, blank=True, on_delete=models.SET_NULL,
+        help_text="Category for new drafts. If empty, 'Dubai Real Estate' is used (created if needed).")
+    author = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+',
+        help_text="Admin user saved as the post's author. If empty, the first superuser is used.")
+    written_by = models.CharField(max_length=100, default=DEFAULT_BLOG_BYLINE, blank=True,
+                                  help_text="Name shown as 'Written By' on new drafts.")
+    cta_heading = models.CharField(max_length=200, blank=True,
+                                   default='Ready to Invest in Dubai Real Estate?',
+                                   help_text="Call-to-action heading under each new draft. Leave blank to hide.")
+    cta_subheading = models.TextField(blank=True,
+                                      default='Talk to a KIF Realty property expert for free, honest advice.')
+
+    class Meta:
+        verbose_name = 'Blog automation settings'
+        verbose_name_plural = 'Blog automation settings'
+
+    def __str__(self):
+        return 'Blog automation settings'
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls):
+        return cls.objects.get_or_create(pk=1)[0]

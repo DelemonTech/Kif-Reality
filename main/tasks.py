@@ -33,3 +33,11 @@ def refresh_xopp_cache(self):
 
     logger.info(f"X-OPP refresh done: {len(catalog)} properties, {len(developers)} developers")
     return {'properties': len(catalog), 'developers': len(developers)}
+
+
+@shared_task
+def generate_daily_blog_drafts():
+    """Daily 9:00 AM run (CELERY_BEAT_SCHEDULE): top today's blog drafts up to the daily number."""
+    from .blog_generator import generate_daily_drafts
+    created = generate_daily_drafts(log=logger.info)
+    return f'{len(created)} draft(s) created'
