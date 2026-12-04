@@ -133,7 +133,7 @@ class BlogPostAdmin(admin.ModelAdmin):
     def comments_count(self, obj):
         count = obj.comments.filter(is_approved=True).count()
         if count > 0:
-            url = reverse('admin:main_comment_changelist') + f'?post__id__exact={obj.id}'
+            url = reverse('admin:main_comment_changelist', current_app=self.admin_site.name) + f'?post__id__exact={obj.id}'
             return format_html('<a href="{}">{} comments</a>', url, count)
         return '0 comments'
     comments_count.short_description = 'Comments'
@@ -471,3 +471,295 @@ class ContactAdmin(admin.ModelAdmin):
         
         return response
     export_as_csv.short_description = 'Export selected contacts as CSV'
+
+# ───────── Daily blog drafts written by Claude ─────────
+
+import csv
+import io
+import time
+from datetime import timedelta
+
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import path
+from django.utils import timezone
+from django.utils.decorators import method_decorator
+from django.views.decorators.http import require_POST
+
+from . import blog_generator
+from .blog_duplicates import find_similar
+from .models import BlogAutomation, BlogDraft, BlogTopic
+
+# Each article is a long API call; more than this in one click is better left to the daily run.
+MAX_GENERATE_AT_ONCE = 10
+
+
+def site_url(model_admin, name, *args):
+    """An admin URL on the same site the page is shown on (/admin/ or the blog panel)."""
+    return reverse(f'admin:{name}', args=args, current_app=model_admin.admin_site.name)
+
+
+def generate_several(config, count, pause=65):
+    """Write up to `count` waiting topics one after another, each into the next open day."""
+    tried = set()
+    for i in range(count):
+        topic = blog_generator.waiting_topics().exclude(pk__in=tried).first()
+        if not topic:
+            break
+        if i:
+            time.sleep(pause)  # stay under the API's tokens-per-minute limit
+        tried.add(topic.pk)
+        try:
+            blog_generator.generate_for_topic(topic, config, max_wait=20,
+                                              day=blog_generator.next_open_day(config))
+        except blog_generator.SetupError:
+            raise  # e.g. missing API key: every other topic would fail the same way
+        except blog_generator.GeneratorError:
+            continue  # reason is saved on the topic; carry on with the next one
+
+
+@admin.register(BlogDraft)
+class BlogDraftAdmin(admin.ModelAdmin):
+    """Drafts waiting for review. Editing opens the normal blog post form."""
+    list_display = ('thumbnail', 'title', 'draft_for', 'created_at', 'preview', 'publish')
+    list_display_links = ('title',)
+    search_fields = ('title',)
+    actions = ('publish_selected',)
+    change_list_template = 'admin/main/blogdraft/change_list.html'
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).filter(status='draft').select_related('category')
+
+    def has_add_permission(self, request):
+        return False  # drafts come from topics; write a post by hand under Blog posts
+
+    def change_view(self, request, object_id, form_url='', extra_context=None):
+        return redirect(site_url(self, 'main_blogpost_change', object_id))
+
+    @admin.display(description='Image')
+    def thumbnail(self, obj):
+        if not obj.featured_image:
+            return '-'
+        return format_html('<img src="{}" alt="" style="width:96px;height:54px;object-fit:cover;'
+                           'border-radius:4px">', obj.featured_image.url)
+
+    @admin.display(description='Draft for')
+    def draft_for(self, obj):
+        topic = BlogTopic.objects.filter(post=obj).first()
+        return topic.batch_date if topic and topic.batch_date else '-'
+
+    @admin.display(description='Preview')
+    def preview(self, obj):
+        return format_html('<a class="button" href="{}" target="_blank">Preview</a>', obj.get_absolute_url())
+
+    @admin.display(description='Publish')
+    def publish(self, obj):
+        # Submits the list's own form (which carries the CSRF token) to the publish URL.
+        return format_html(
+            '<button type="submit" class="button" formmethod="post" formaction="{}" '
+            'onclick="return confirm(\'Publish this blog to the website?\')">Publish</button>',
+            site_url(self, 'main_blogdraft_publish', obj.pk))
+
+    @admin.action(description='Publish selected drafts', permissions=['change'])
+    def publish_selected(self, request, queryset):
+        count = 0
+        for post in queryset:
+            post.status = 'published'
+            post.published_at = post.published_at or timezone.now()
+            post.save(update_fields=['status', 'published_at'])
+            count += 1
+        self.message_user(request, f'{count} blog(s) published.')
+
+    def get_urls(self):
+        return [
+            path('generate/', self.admin_site.admin_view(self.generate_view), name='main_blogdraft_generate'),
+            path('<int:pk>/publish/', self.admin_site.admin_view(self.publish_view), name='main_blogdraft_publish'),
+        ] + super().get_urls()
+
+    def changelist_view(self, request, extra_context=None):
+        extra_context = {**(extra_context or {}),
+                         'default_generate_count': BlogAutomation.load().drafts_per_day or 1,
+                         'max_generate_count': MAX_GENERATE_AT_ONCE}
+        return super().changelist_view(request, extra_context)
+
+    @method_decorator(require_POST)
+    def publish_view(self, request, pk):
+        if not self.has_change_permission(request):
+            raise PermissionDenied
+        post = get_object_or_404(BlogPost, pk=pk, status='draft')
+        self.publish_selected(request, BlogPost.objects.filter(pk=post.pk))
+        return redirect(site_url(self, 'main_blogdraft_changelist'))
+
+    @method_decorator(require_POST)
+    def generate_view(self, request):
+        """Writes the next N topics in the queue, each into the next open daily slot."""
+        if not self.has_change_permission(request):
+            raise PermissionDenied
+        config = BlogAutomation.load()
+        try:
+            asked = int(request.POST.get('count') or 1)
+        except ValueError:
+            asked = 1
+        count = max(1, min(asked, MAX_GENERATE_AT_ONCE))
+        blog_generator.release_stuck_topics()
+        waiting = blog_generator.waiting_topics().count()
+        if not waiting:
+            self.message_user(request, 'No topics are waiting. Add some under Blog topics.', messages.WARNING)
+            return redirect(site_url(self, 'main_blogdraft_changelist'))
+
+        count = min(count, waiting)
+        blog_generator.run_in_background(lambda: generate_several(config, count))
+        self.message_user(request, f'Writing {count} blog(s) in the background. This takes about {2 * count} '
+                                   'minute(s): refresh this page to see the drafts appear. If one fails, the '
+                                   'reason is shown under Blog topics, in the "Last message" column.')
+        if waiting < asked:
+            self.message_user(request, f'Only {waiting} topic(s) were waiting. Add more under Blog topics.',
+                              messages.WARNING)
+        return redirect(site_url(self, 'main_blogdraft_changelist'))
+
+
+class BulkTopicForm(forms.Form):
+    topics = forms.CharField(
+        required=False, widget=forms.Textarea(attrs={'rows': 14, 'cols': 100}),
+        help_text='One topic per line. Optional points to cover go after a | sign.')
+    file = forms.FileField(
+        label='Or upload a file', required=False,
+        widget=forms.ClearableFileInput(attrs={'accept': '.txt,.csv'}),
+        help_text='A .txt file (one topic per line, same format as above) or a .csv file '
+                  'with the topic in the first column and points to cover in the second.')
+    start_date = forms.DateField(
+        required=False, widget=forms.DateInput(attrs={'type': 'date'}),
+        help_text='Optional. Spreads the topics over days from this date, using your drafts-per-day number.')
+
+    @staticmethod
+    def _check(topic, line):
+        if not topic or len(topic) > 255:
+            raise forms.ValidationError(f'Each line needs a topic of up to 255 characters: "{line[:60]}"')
+
+    def _parse_lines(self, text):
+        rows = []
+        for line in text.splitlines():
+            if not line.strip():
+                continue
+            topic, _, notes = line.partition('|')
+            self._check(topic.strip(), line)
+            rows.append((topic.strip(), notes.strip()))
+        return rows
+
+    def _parse_csv(self, text):
+        rows = []
+        for i, cells in enumerate(csv.reader(io.StringIO(text))):
+            cells = [c.strip() for c in cells]
+            if not cells or not any(cells):
+                continue
+            if i == 0 and cells[0].lower() in ('topic', 'topics', 'title'):
+                continue  # header row
+            self._check(cells[0], ', '.join(cells))
+            rows.append((cells[0], cells[1] if len(cells) > 1 else ''))
+        return rows
+
+    def clean(self):
+        data = super().clean()
+        rows = self._parse_lines(data.get('topics') or '')
+        upload = data.get('file')
+        if upload:
+            if upload.size > 2 * 1024 * 1024:
+                raise forms.ValidationError('The file is too big. Keep it under 2 MB.')
+            try:
+                text = upload.read().decode('utf-8-sig')
+            except UnicodeDecodeError:
+                raise forms.ValidationError('Could not read the file. Save it as UTF-8 text or CSV.')
+            name = upload.name.lower()
+            if name.endswith('.csv'):
+                rows += self._parse_csv(text)
+            elif name.endswith('.txt'):
+                rows += self._parse_lines(text)
+            else:
+                raise forms.ValidationError('Upload a .txt or .csv file.')
+        if not rows:
+            raise forms.ValidationError('Paste at least one topic or upload a file.')
+        data['rows'] = rows
+        return data
+
+
+@admin.register(BlogTopic)
+class BlogTopicAdmin(admin.ModelAdmin):
+    list_display = ('topic', 'scheduled_for', 'status', 'batch_date', 'draft_link', 'note')
+    list_filter = ('status', 'scheduled_for')
+    search_fields = ('topic', 'notes')
+    ordering = ('status', 'scheduled_for', 'pk')
+    actions = ('retry',)
+    readonly_fields = ('draft_link', 'note')
+    change_list_template = 'admin/main/blogtopic/change_list.html'
+    change_form_template = 'admin/main/blogtopic/change_form.html'
+
+    @admin.display(description='Last message')
+    def note(self, obj):
+        return obj.last_error or '-'
+
+    @admin.display(description='Blog')
+    def draft_link(self, obj):
+        if not obj.post:
+            return '-'
+        return format_html('<a href="{}">Open</a>', site_url(self, 'main_blogpost_change', obj.post.pk))
+
+    @admin.action(description='Write selected topics again', permissions=['change'])
+    def retry(self, request, queryset):
+        count = queryset.exclude(status=BlogTopic.Status.GENERATING).update(
+            status=BlogTopic.Status.PENDING, attempts=0, last_error='', batch_date=None)
+        self.message_user(request, f'{count} topic(s) back in the queue.')
+
+    def get_urls(self):
+        return [path('bulk/', self.admin_site.admin_view(self.bulk_view), name='main_blogtopic_bulk')] + super().get_urls()
+
+    def bulk_view(self, request):
+        request.current_app = self.admin_site.name
+        if not self.has_add_permission(request):
+            raise PermissionDenied
+        form = BulkTopicForm(request.POST, request.FILES) if request.method == 'POST' else BulkTopicForm()
+        if request.method == 'POST' and form.is_valid():
+            start = form.cleaned_data['start_date']
+            config = BlogAutomation.load()
+            per_day = max(1, config.drafts_per_day)
+            rows, skipped = form.cleaned_data['rows'], []
+            if config.skip_duplicates:
+                seen = list(BlogTopic.objects.values_list('topic', flat=True))
+                seen += list(BlogPost.objects.values_list('title', flat=True))
+                unique = []
+                for topic, notes in rows:
+                    if find_similar(topic, seen):
+                        skipped.append(topic)
+                    else:
+                        unique.append((topic, notes))
+                        seen.append(topic)
+                rows = unique
+            BlogTopic.objects.bulk_create([
+                BlogTopic(topic=topic, notes=notes,
+                          scheduled_for=start + timedelta(days=i // per_day) if start else None)
+                for i, (topic, notes) in enumerate(rows)
+            ])
+            self.message_user(request, f'{len(rows)} topic(s) added.')
+            if skipped:
+                self.message_user(request, f'{len(skipped)} duplicate(s) skipped: {"; ".join(skipped)}',
+                                  messages.WARNING)
+            return redirect(site_url(self, 'main_blogtopic_changelist'))
+        context = {**self.admin_site.each_context(request), 'form': form,
+                   'title': 'Add or upload topics', 'opts': self.opts}
+        return render(request, 'admin/main/blogtopic/bulk_add.html', context)
+
+
+@admin.register(BlogAutomation)
+class BlogAutomationAdmin(admin.ModelAdmin):
+    # The AI model name is technical; a wrong value would stop blog generation.
+    exclude = ('model_name',)
+
+    def has_add_permission(self, request):
+        return not BlogAutomation.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def changelist_view(self, request, extra_context=None):
+        # Only one settings row: go straight to it.
+        return redirect(site_url(self, 'main_blogautomation_change', BlogAutomation.load().pk))

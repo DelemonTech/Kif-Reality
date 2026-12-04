@@ -1,6 +1,7 @@
 import mimetypes
 import os
 from pathlib import Path
+from celery.schedules import crontab
 from decouple import config
 from dotenv import load_dotenv
 
@@ -149,7 +150,21 @@ CELERY_TIMEZONE = 'Asia/Dubai'
 #   'refresh-xopp-cache': {'task': 'main.tasks.refresh_xopp_cache',
 #                          'schedule': crontab(minute='*/30')}
 # and remove the cron line — never run both.
-CELERY_BEAT_SCHEDULE = {}
+#
+# The only beat task is the daily blog drafts run (9:00 AM, CELERY_TIMEZONE =
+# Asia/Dubai). It creates drafts only; nothing is published automatically.
+CELERY_BEAT_SCHEDULE = {
+    'daily-blog-drafts': {
+        'task': 'main.tasks.generate_daily_blog_drafts',
+        'schedule': crontab(hour=config('BLOG_DRAFTS_HOUR', default=9, cast=int), minute=0),
+    },
+}
+
+# --- Daily blog drafts (Claude) ----------------------------------------------
+# Key from the Claude Console. Without it the admin shows a clear error instead
+# of writing drafts. PIXABAY_API_KEY is optional (better stock photos).
+ANTHROPIC_API_KEY = config('ANTHROPIC_API_KEY', default='').strip()
+PIXABAY_API_KEY = config('PIXABAY_API_KEY', default='').strip()
 
 
 CACHES = {

@@ -22,7 +22,7 @@ are day-to-day operations; section 7 is for building a new server from scratch.
 | Django cache | `DatabaseCache`, table `sitemap_cache_table` (holds the X-OPP catalog) |
 | Web app service | `gunicorn.service` |
 | Catalog refresh | cron, every 30 min: `manage.py refresh_xopp` → `~/refresh_xopp.log` |
-| Background jobs service | `celery.service` — worker (inquiry emails) + beat (`-B`, currently no scheduled tasks) |
+| Background jobs service | `celery.service` — worker (inquiry emails) + beat (`-B`, runs the daily 9:00 AM blog drafts, see BLOG_AUTOMATION.md) |
 | Beat schedule file | `/home/ubuntu/celerybeat-schedule` (outside the repo) |
 | Nginx gzip settings | `/etc/nginx/nginx.conf` (`http` block) |
 | Backups | `/home/ubuntu/backups/` |
@@ -139,7 +139,7 @@ Restore the `.bak` only if `nginx -t` **fails**.
   ```
   A failed run keeps serving the previous catalog, and a 7-day backup copy protects listings
   during longer X-OPP outages.
-- `CELERY_BEAT_SCHEDULE` in `settings.py` is intentionally empty. Never schedule the refresh
+- `CELERY_BEAT_SCHEDULE` in `settings.py` holds only the daily blog drafts task. Never schedule the X-OPP refresh
   in both cron and Celery — simultaneous runs hit the partner API's rate limit (429).
 - Web requests never call X-OPP for the catalog — they read the cache. If the cache is cold
   (new server, cache table cleared), load it once by hand:
